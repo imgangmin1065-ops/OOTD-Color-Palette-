@@ -249,4 +249,535 @@
       { name: "포레스트 그린", hex: "#2E473B" },
       { name: "버건디", hex: "#6B2737" },
       { name: "테라코타", hex: "#B85D43" },
-      { name: "브릭 레
+      { name: "브릭 레드", hex: "#9E3B33" },
+      { name: "더스티 핑크", hex: "#D4A5A5" },
+      { name: "로즈 핑크", hex: "#C97D86" },
+      { name: "코랄", hex: "#E58A73" },
+      { name: "머스타드", hex: "#C99A3B" },
+      { name: "버터 옐로우", hex: "#EFE0A2" },
+      { name: "라벤더", hex: "#C4B5D6" },
+      { name: "플럼", hex: "#5D3A58" }
+    ];
+
+    const MOOD_POOLS = {
+      neutral: ["#F4F2EC","#EAE3D2","#D6CBB8","#CBB89D","#8B7D72","#6E5242","#D0D2D1","#9FA2A5","#43464B","#1B1B1D","#212D40","#4F6D8A","#6B7052"],
+      springWarm: ["#F2E6C9","#EAE3D2","#E58A73","#EFE0A2","#B8D8C8","#C99A3B","#B85D43","#D4A5A5","#A8C6DC","#6E5242","#CBB89D"],
+      summerCool: ["#D4E4EE","#A8C6DC","#C4B5D6","#D4A5A5","#9FA2A5","#D0D2D1","#F4F2EC","#4F6D8A","#9CAF9B","#C97D86","#2D3B55"],
+      autumnWarm: ["#B0895A","#6E5242","#3D2B24","#6B7052","#5A6343","#B85D43","#9E3B33","#C99A3B","#CBB89D","#D6CBB8","#43464B"],
+      winterCool: ["#1B1B1D","#F4F2EC","#212D40","#43464B","#6B2737","#2E473B","#5D3A58","#D0D2D1","#2D3B55","#C97D86"]
+    };
+
+    let state = {
+      mood: "neutral",
+      selectedSlot: { type: "main", id: 1 },
+      mainSlots: [
+        { id: 1, label: "겉옷", color: "#43464B", locked: false },
+        { id: 2, label: "상의", color: "#F4F2EC", locked: false },
+        { id: 3, label: "바지", color: "#212D40", locked: false },
+        { id: 4, label: "신발", color: "#6E5242", locked: false }
+      ],
+      pointSlots: [
+        { id: 101, label: "가방", color: "#B85D43", locked: false }
+      ],
+      history: [],
+      wardrobe: JSON.parse(localStorage.getItem("ootd_wardrobe") || "[]"),
+      saved: JSON.parse(localStorage.getItem("ootd_saved") || "[]"),
+      dark: localStorage.getItem("ootd_dark") === "1"
+    };
+    let nextId = 200;
+
+    if (state.wardrobe.length === 0) {
+      state.wardrobe = [
+        { id: "w1", name: "블랙 슬랙스", color: "#1B1B1D" },
+        { id: "w2", name: "오프화이트 티", color: "#F4F2EC" },
+        { id: "w3", name: "네이비 코트", color: "#212D40" }
+      ];
+    }
+    if (state.dark) document.documentElement.classList.add("dark");
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.replace("#", ""), 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+    function hslToHex(h, s, l) {
+      s /= 100; l /= 100;
+      const a = s * Math.min(l, 1 - l);
+      const f = n => {
+        const k = (n + h / 30) % 12;
+        const c = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+        return Math.round(255 * c).toString(16).padStart(2, "0");
+      };
+      return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+    }
+    function hexToHsl(hex) {
+      let { r, g, b } = hexToRgb(hex);
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h /= 6;
+      }
+      return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+    }
+    function getLuminance(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    }
+    function getContrastText(hex) {
+      return getLuminance(hex) > 0.62 ? "#1A1A1A" : "#FFFFFF";
+    }
+    function getKoreanColorName(hex) {
+      const target = hexToRgb(hex);
+      let best = FASHION_COLORS[0], minDist = Infinity;
+      for (const c of FASHION_COLORS) {
+        const rgb = hexToRgb(c.hex);
+        const d = (target.r - rgb.r) ** 2 + (target.g - rgb.g) ** 2 + (target.b - rgb.b) ** 2;
+        if (d < minDist) { minDist = d; best = c; }
+      }
+      return best.name;
+    }
+    function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+    function pushHistory() {
+      state.history.push(JSON.stringify({ mainSlots: state.mainSlots, pointSlots: state.pointSlots, mood: state.mood }));
+      if (state.history.length > 20) state.history.shift();
+      document.getElementById("undoBtn").disabled = state.history.length === 0;
+    }
+    function undo() {
+      if (!state.history.length) return;
+      const prev = JSON.parse(state.history.pop());
+      state.mainSlots = prev.mainSlots;
+      state.pointSlots = prev.pointSlots;
+      state.mood = prev.mood;
+      renderAll();
+      showToast("직전 조합으로 되돌렸어요.");
+    }
+
+    function generateColorForMood(baseHue, baseSat, baseLight) {
+      const m = state.mood;
+      if (MOOD_POOLS[m]) return pickRandom(MOOD_POOLS[m]);
+      if (m === "toneOnTone") {
+        return hslToHex((baseHue + (Math.random() * 14 - 7) + 360) % 360, Math.max(10, Math.min(75, baseSat + (Math.random() * 20 - 10))), Math.max(15, Math.min(92, 18 + Math.random() * 72)));
+      }
+      if (m === "toneInTone") {
+        return hslToHex(Math.floor(Math.random() * 360), Math.max(18, Math.min(68, baseSat + (Math.random() * 12 - 6))), Math.max(25, Math.min(82, baseLight + (Math.random() * 10 - 5))));
+      }
+      return hslToHex(Math.floor(Math.random() * 360), 15 + Math.floor(Math.random() * 70), 18 + Math.floor(Math.random() * 68));
+    }
+
+    function generatePalette() {
+      pushHistory();
+      const baseHue = Math.floor(Math.random() * 360);
+      const baseSat = 25 + Math.floor(Math.random() * 40);
+      const baseLight = 35 + Math.floor(Math.random() * 35);
+      state.mainSlots.forEach(s => { if (!s.locked) s.color = generateColorForMood(baseHue, baseSat, baseLight); });
+      state.pointSlots.forEach(s => {
+        if (!s.locked) {
+          s.color = state.mood === "neutral"
+            ? hslToHex(Math.floor(Math.random() * 360), 48 + Math.floor(Math.random() * 30), 42 + Math.floor(Math.random() * 20))
+            : generateColorForMood((baseHue + 150) % 360, Math.min(80, baseSat + 25), baseLight);
+        }
+      });
+      renderAll();
+    }
+
+    function analyzeHarmony() {
+      const lums = state.mainSlots.map(s => getLuminance(s.color));
+      const diff = lums.length ? Math.max(...lums) - Math.min(...lums) : 0;
+      const pointSat = state.pointSlots.length ? Math.max(...state.pointSlots.map(s => hexToHsl(s.color).s)) : 0;
+      if (diff >= 0.45 && pointSat >= 45) return "명도 대비가 뚜렷하고 포인트가 살아있는 배색이에요.";
+      if (diff >= 0.45) return "밝기와 어두움의 균형이 안정적인 데일리 배색이에요.";
+      if (diff < 0.22) return "비슷한 밝기로 이어져 차분하고 미니멀한 무드예요.";
+      if (pointSat >= 55) return "포인트 컬러가 시선을 확 끌어주는 감각적인 조합이에요.";
+      return "자연스럽고 무난하게 소화하기 좋은 조화로운 배색이에요.";
+    }
+
+    function findColor(labels, fallback) {
+      for (const lbl of labels) {
+        const m = state.mainSlots.find(s => s.label === lbl);
+        if (m) return m.color;
+      }
+      return fallback;
+    }
+    function hasLabel(labels) { return state.mainSlots.some(s => labels.includes(s.label)); }
+
+    function buildCharacterSvg(width = 168, height = 300) {
+      const skin = "#E8CBB3";
+      const hatColor = findColor(["모자"], null);
+      const outerColor = findColor(["겉옷"], null);
+      const topColor = findColor(["상의", "이너", "원피스"], "#D8D6CF");
+      const scarfColor = findColor(["머플러"], null);
+      const bottomColor = findColor(["원피스", "롱치마", "짧은치마", "반바지", "바지"], "#3E434C");
+      const sockColor = findColor(["양말"], null);
+      const shoeColor = findColor(["신발"], "#2C2B29");
+      const isOnePiece = hasLabel(["원피스"]), isLongSkirt = hasLabel(["롱치마"]), isShortSkirt = hasLabel(["짧은치마"]), isShorts = hasLabel(["반바지"]);
+      const topFill = isOnePiece ? findColor(["원피스"], topColor) : topColor;
+      const sleeveFill = outerColor || topFill;
+
+      let p = [];
+      p.push(`<rect x="44" y="22" width="32" height="30" rx="2" fill="${skin}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+      if (hatColor) {
+        p.push(`<rect x="42" y="14" width="36" height="12" rx="2" fill="${hatColor}" stroke="rgba(0,0,0,0.14)" stroke-width="1"/>`);
+        p.push(`<rect x="38" y="23" width="44" height="5" rx="1.5" fill="${hatColor}" stroke="rgba(0,0,0,0.14)" stroke-width="1"/>`);
+      }
+      if (scarfColor) {
+        p.push(`<rect x="42" y="51" width="36" height="10" rx="2" fill="${scarfColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+        p.push(`<rect x="62" y="58" width="9" height="24" rx="1.5" fill="${scarfColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+      }
+      p.push(`<rect x="27" y="56" width="13" height="58" rx="2" fill="${sleeveFill}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+      p.push(`<rect x="27" y="106" width="13" height="10" rx="1.5" fill="${skin}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+      p.push(`<rect x="80" y="56" width="13" height="58" rx="2" fill="${sleeveFill}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+      p.push(`<rect x="80" y="106" width="13" height="10" rx="1.5" fill="${skin}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+      p.push(`<rect x="41" y="56" width="38" height="60" rx="2" fill="${topFill}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+      if (outerColor && !isOnePiece) {
+        p.push(`<rect x="41" y="56" width="13" height="64" rx="1.5" fill="${outerColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+        p.push(`<rect x="66" y="56" width="13" height="64" rx="1.5" fill="${outerColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+      }
+      if (isOnePiece || isLongSkirt) {
+        p.push(`<rect x="41" y="116" width="38" height="62" rx="2" fill="${bottomColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+        p.push(`<rect x="43" y="178" width="15" height="14" rx="1" fill="${sockColor || skin}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
+        p.push(`<rect x="62" y="178" width="15" height="14" rx="1" fill="${sockColor || skin}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
+      } else if (isShortSkirt) {
+        p.push(`<rect x="41" y="116" width="38" height="28" rx="2" fill="${bottomColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+        p.push(`<rect x="43" y="144" width="15" height="48" rx="1" fill="${skin}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
+        p.push(`<rect x="62" y="144" width="15" height="48" rx="1" fill="${skin}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
+        if (sockColor) {
+          p.push(`<rect x="43" y="172" width="15" height="20" rx="1" fill="${sockColor}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
+          p.push(`<rect x="62" y="172" width="15" height="20" rx="1" fill="${sockColor}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
+        }
+      } else if (isShorts) {
+        p.push(`<rect x="41" y="116" width="18" height="30" rx="1.5" fill="${bottomColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+        p.push(`<rect x="61" y="116" width="18" height="30" rx="1.5" fill="${bottomColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+        p.push(`<rect x="43" y="146" width="15" height="46" rx="1" fill="${skin}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
+        p.push(`<rect x="62" y="146" width="15" height="46" rx="1" fill="${skin}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
+        if (sockColor) {
+          p.push(`<rect x="43" y="172" width="15" height="20" rx="1" fill="${sockColor}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
+          p.push(`<rect x="62" y="172" width="15" height="20" rx="1" fill="${sockColor}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
+        }
+      } else {
+        p.push(`<rect x="41" y="116" width="18" height="72" rx="1.5" fill="${bottomColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+        p.push(`<rect x="61" y="116" width="18" height="72" rx="1.5" fill="${bottomColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
+        if (sockColor) {
+          p.push(`<rect x="42" y="182" width="16" height="10" rx="1" fill="${sockColor}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
+          p.push(`<rect x="62" y="182" width="16" height="10" rx="1" fill="${sockColor}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
+        }
+      }
+      p.push(`<rect x="41" y="191" width="18" height="13" rx="2" fill="${shoeColor}" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>`);
+      p.push(`<rect x="61" y="191" width="18" height="13" rx="2" fill="${shoeColor}" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>`);
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 218" width="${width}" height="${height}">${p.join("")}</svg>`;
+    }
+
+    function renderMoods() {
+      const wrap = document.getElementById("moodButtons");
+      wrap.innerHTML = "";
+      MOODS.forEach(m => {
+        const active = state.mood === m.id;
+        const btn = document.createElement("button");
+        btn.textContent = m.label;
+        btn.className = `px-3 py-1 text-xs font-medium rounded-full border transition ${active ? "btn-primary border-transparent" : "card hover:opacity-80"}`;
+        btn.onclick = () => { state.mood = m.id; renderMoods(); generatePalette(); };
+        wrap.appendChild(btn);
+      });
+      const current = MOODS.find(m => m.id === state.mood);
+      document.getElementById("activeMoodBadge").textContent = current ? current.label : "데일리 뉴트럴";
+    }
+
+    // Table Rows: 항목 | 색
+    function renderMainSlots() {
+      const wrap = document.getElementById("mainSlotsContainer");
+      wrap.innerHTML = "";
+      state.mainSlots.forEach(slot => {
+        const isSelected = state.selectedSlot.type === "main" && state.selectedSlot.id === slot.id;
+        const textCol = getContrastText(slot.color);
+        const row = document.createElement("div");
+        row.className = `flex items-stretch h-20 cursor-pointer transition ${isSelected ? "ring-2 ring-inset ring-neutral-500" : ""}`;
+        row.style.borderColor = "var(--border)";
+        row.onclick = (e) => {
+          if (["SELECT","INPUT","BUTTON"].includes(e.target.tagName)) return;
+          state.selectedSlot = { type: "main", id: slot.id };
+          renderMainSlots(); renderPointSlots();
+        };
+        row.innerHTML = `
+          <div class="w-28 sm:w-32 px-3 flex items-center justify-center border-r shrink-0 card" style="border-color: var(--border);">
+            <select data-act="label" class="w-full text-xs sm:text-sm font-semibold bg-transparent focus:outline-none cursor-pointer text-center">
+              ${MAIN_PRESETS.map(p => `<option value="${p}" ${slot.label === p ? "selected" : ""} style="color:#1A1A1A;">${p}</option>`).join("")}
+            </select>
+          </div>
+          <div class="flex-1 px-4 flex items-center justify-between gap-3" style="background-color: ${slot.color}; color: ${textCol};">
+            <div class="min-w-0">
+              <div class="text-sm sm:text-base font-semibold truncate">${getKoreanColorName(slot.color)}</div>
+              <button data-act="copy" class="text-[11px] font-mono opacity-85 hover:opacity-100 hover:underline">${slot.color}</button>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input data-act="color" type="color" value="${slot.color}" class="w-7 h-7" title="직접 색상 조정" />
+              <button data-act="lock" class="text-[11px] px-2.5 py-1 rounded-lg font-medium" style="background: rgba(128,128,128,0.24); color: ${textCol};">${slot.locked ? "잠금됨" : "잠금"}</button>
+              ${state.mainSlots.length > 2 ? `<button data-act="del" class="text-[11px] px-2 py-1 rounded-lg" style="background: rgba(128,128,128,0.24); color: ${textCol};">✕</button>` : ""}
+            </div>
+          </div>
+        `;
+        row.querySelector('[data-act="lock"]').onclick = () => { slot.locked = !slot.locked; renderMainSlots(); };
+        const delBtn = row.querySelector('[data-act="del"]');
+        if (delBtn) delBtn.onclick = () => { pushHistory(); state.mainSlots = state.mainSlots.filter(s => s.id !== slot.id); renderAll(); };
+        row.querySelector('[data-act="copy"]').onclick = () => { navigator.clipboard?.writeText(slot.color); showToast(`${slot.color} 복사했어요!`); };
+        row.querySelector('[data-act="label"]').onchange = (e) => { slot.label = e.target.value; renderPreview(); };
+        row.querySelector('[data-act="color"]').oninput = (e) => { slot.color = e.target.value.toUpperCase(); renderMainSlots(); renderPreview(); renderHarmony(); };
+        wrap.appendChild(row);
+      });
+    }
+
+    function renderPointSlots() {
+      const wrap = document.getElementById("pointSlotsContainer");
+      wrap.innerHTML = "";
+      state.pointSlots.forEach(slot => {
+        const isSelected = state.selectedSlot.type === "point" && state.selectedSlot.id === slot.id;
+        const row = document.createElement("div");
+        row.className = `card border rounded-xl p-2.5 flex items-center gap-3 cursor-pointer ${isSelected ? "ring-2 ring-offset-1 ring-neutral-500" : ""}`;
+        row.style.borderColor = "var(--border)";
+        row.onclick = (e) => {
+          if (["SELECT","INPUT","BUTTON"].includes(e.target.tagName)) return;
+          state.selectedSlot = { type: "point", id: slot.id };
+          renderMainSlots(); renderPointSlots();
+        };
+        row.innerHTML = `
+          <div class="w-11 h-11 rounded-lg border shrink-0" style="background-color: ${slot.color}; border-color: rgba(0,0,0,0.12);"></div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5">
+              <select data-act="label" class="text-xs font-semibold bg-transparent focus:outline-none cursor-pointer">
+                ${POINT_PRESETS.map(p => `<option value="${p}" ${slot.label === p ? "selected" : ""} style="color:#1A1A1A;">${p}</option>`).join("")}
+              </select>
+              <span class="text-[11px] muted truncate">${getKoreanColorName(slot.color)}</span>
+            </div>
+            <button data-act="copy" class="text-[10px] muted font-mono hover:underline">${slot.color}</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input data-act="color" type="color" value="${slot.color}" class="w-6 h-6" />
+            <button data-act="lock" class="text-[10px] px-2 py-1 rounded-md border card">${slot.locked ? "잠금됨" : "잠금"}</button>
+            ${state.pointSlots.length > 1 ? `<button data-act="del" class="text-[10px] px-1.5 py-1 rounded-md border card">✕</button>` : ""}
+          </div>
+        `;
+        row.querySelector('[data-act="label"]').onchange = (e) => { slot.label = e.target.value; renderPreview(); };
+        row.querySelector('[data-act="copy"]').onclick = () => { navigator.clipboard?.writeText(slot.color); showToast(`${slot.color} 복사했어요!`); };
+        row.querySelector('[data-act="color"]').oninput = (e) => { slot.color = e.target.value.toUpperCase(); renderPointSlots(); renderPreview(); renderHarmony(); };
+        row.querySelector('[data-act="lock"]').onclick = () => { slot.locked = !slot.locked; renderPointSlots(); };
+        const delBtn = row.querySelector('[data-act="del"]');
+        if (delBtn) delBtn.onclick = () => { pushHistory(); state.pointSlots = state.pointSlots.filter(s => s.id !== slot.id); renderAll(); };
+        wrap.appendChild(row);
+      });
+    }
+
+    function renderPreview() {
+      document.getElementById("characterSvgWrap").innerHTML = buildCharacterSvg(172, 310);
+      const pw = document.getElementById("previewPointSwatches");
+      pw.innerHTML = "";
+      state.pointSlots.forEach(slot => {
+        const box = document.createElement("div");
+        box.className = "flex flex-col items-center gap-1";
+        box.innerHTML = `
+          <div class="w-14 h-14 rounded-xl border shadow-sm" style="background-color: ${slot.color}; border-color: rgba(0,0,0,0.14);"></div>
+          <span class="text-[11px] muted font-medium">${slot.label}</span>
+        `;
+        pw.appendChild(box);
+      });
+    }
+
+    function renderHarmony() {
+      document.getElementById("harmonyComment").textContent = analyzeHarmony();
+      const bar = document.getElementById("ratioBar");
+      bar.innerHTML = "";
+      const mw = 85 / Math.max(1, state.mainSlots.length);
+      const pw = 15 / Math.max(1, state.pointSlots.length);
+      state.mainSlots.forEach(s => { const d = document.createElement("div"); d.style.width = `${mw}%`; d.style.backgroundColor = s.color; bar.appendChild(d); });
+      state.pointSlots.forEach(s => { const d = document.createElement("div"); d.style.width = `${pw}%`; d.style.backgroundColor = s.color; bar.appendChild(d); });
+    }
+
+    function renderWardrobe() {
+      const wrap = document.getElementById("wardrobeChipsContainer");
+      wrap.innerHTML = "";
+      state.wardrobe.forEach(item => {
+        const chip = document.createElement("div");
+        chip.className = "flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-full border card text-xs cursor-pointer hover:opacity-85";
+        chip.style.borderColor = "var(--border)";
+        chip.innerHTML = `<span class="w-3.5 h-3.5 rounded-full border" style="background-color:${item.color}; border-color:rgba(0,0,0,0.15);"></span><span>${item.name}</span><button data-act="del" class="ml-0.5 text-[10px] opacity-50 hover:opacity-100">✕</button>`;
+        chip.onclick = (e) => {
+          if (e.target.dataset.act === "del") {
+            state.wardrobe = state.wardrobe.filter(w => w.id !== item.id);
+            localStorage.setItem("ootd_wardrobe", JSON.stringify(state.wardrobe));
+            renderWardrobe();
+            return;
+          }
+          const arr = state.selectedSlot.type === "point" ? state.pointSlots : state.mainSlots;
+          const target = arr.find(s => s.id === state.selectedSlot.id) || state.mainSlots[0];
+          if (target) { pushHistory(); target.color = item.color; target.locked = true; renderAll(); showToast(`${target.label}에 '${item.name}' 색을 입히고 잠갔어요.`); }
+        };
+        wrap.appendChild(chip);
+      });
+    }
+
+    function renderSaved() {
+      document.getElementById("savedCount").textContent = state.saved.length;
+      const list = document.getElementById("savedList");
+      list.innerHTML = "";
+      if (!state.saved.length) { list.innerHTML = `<p class="text-xs muted text-center py-8">아직 보관함에 저장된 코디가 없어요.</p>`; return; }
+      state.saved.forEach((entry, idx) => {
+        const card = document.createElement("div");
+        card.className = "card border rounded-xl p-3 space-y-2";
+        card.style.borderColor = "var(--border)";
+        const all = [...entry.mainSlots, ...entry.pointSlots];
+        card.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] muted"><span>${entry.moodLabel}</span><span>${entry.date}</span></div>
+          <div class="flex h-8 rounded-lg overflow-hidden border" style="border-color: var(--border);">${all.map(s => `<div class="flex-1" style="background-color:${s.color};"></div>`).join("")}</div>
+          <div class="flex justify-end gap-2">
+            <button data-act="load" class="text-[11px] px-2.5 py-1 rounded-md border card hover:opacity-80">불러오기</button>
+            <button data-act="del" class="text-[11px] px-2.5 py-1 rounded-md border card hover:opacity-80">삭제</button>
+          </div>
+        `;
+        card.querySelector('[data-act="load"]').onclick = () => { pushHistory(); state.mainSlots = JSON.parse(JSON.stringify(entry.mainSlots)); state.pointSlots = JSON.parse(JSON.stringify(entry.pointSlots)); state.mood = entry.mood; renderAll(); toggleDrawer(false); showToast("보관함 코디를 불러왔어요."); };
+        card.querySelector('[data-act="del"]').onclick = () => { state.saved.splice(idx, 1); localStorage.setItem("ootd_saved", JSON.stringify(state.saved)); renderSaved(); };
+        list.appendChild(card);
+      });
+    }
+
+    function renderAll() {
+      renderMoods(); renderMainSlots(); renderPointSlots(); renderPreview(); renderHarmony(); renderWardrobe(); renderSaved();
+      document.getElementById("undoBtn").disabled = state.history.length === 0;
+    }
+
+    function toggleDrawer(open) {
+      document.getElementById("savedDrawer").classList.toggle("open", open);
+      document.getElementById("drawerBackdrop").classList.toggle("hidden", !open);
+    }
+
+    async function exportPng() {
+      const canvas = document.createElement("canvas");
+      const W = 1200, H = 720;
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext("2d");
+      const isDark = state.dark;
+      const bg = isDark ? "#151513" : "#F7F6F2", fg = isDark ? "#F2F1EC" : "#1A1A1A", muted = isDark ? "#9E9D96" : "#6B6A65", border = isDark ? "#2E2E2A" : "#E5E4DF";
+
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      const moodLabel = (MOODS.find(m => m.id === state.mood) || { label: "데일리 뉴트럴" }).label;
+      ctx.fillStyle = fg; ctx.font = "bold 30px sans-serif"; ctx.fillText("OOTD 팔레트 룩북", 56, 72);
+      ctx.font = "600 18px sans-serif";
+      const badgeText = `룩 톤 / 컨셉 : ${moodLabel}`;
+      const bw = ctx.measureText(badgeText).width + 36;
+      ctx.fillStyle = isDark ? "#262623" : "#FFFFFF"; ctx.strokeStyle = border; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(56, 94, bw, 38, 19); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = fg; ctx.fillText(badgeText, 74, 119);
+      const today = new Date().toLocaleDateString("ko-KR");
+      ctx.fillStyle = muted; ctx.font = "16px sans-serif"; ctx.fillText(today, W - 56 - ctx.measureText(today).width, 72);
+
+      // Left Table: 항목 | 색
+      const leftX = 56, topY = 166, areaW = 680, headerH = 40, stackH = 310;
+      const rowH = Math.min(72, stackH / state.mainSlots.length);
+
+      ctx.fillStyle = isDark ? "#1E1E1B" : "#FFFFFF"; ctx.strokeStyle = border; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(leftX, topY, areaW, headerH + rowH * state.mainSlots.length, 16); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = muted; ctx.font = "bold 14px sans-serif";
+      ctx.fillText("항목", leftX + 46, topY + 26);
+      ctx.fillText("색", leftX + 150, topY + 26);
+
+      state.mainSlots.forEach((s, i) => {
+        const y = topY + headerH + i * rowH;
+        ctx.fillStyle = s.color;
+        ctx.fillRect(leftX + 128, y, areaW - 128, rowH);
+        ctx.strokeStyle = border; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(leftX, y); ctx.lineTo(leftX + areaW, y); ctx.stroke();
+        ctx.fillStyle = fg; ctx.font = "bold 16px sans-serif";
+        ctx.fillText(s.label, leftX + 26, y + rowH / 2 + 6);
+        ctx.fillStyle = getContrastText(s.color); ctx.font = "bold 16px sans-serif";
+        ctx.fillText(getKoreanColorName(s.color), leftX + 150, y + rowH / 2 + 5);
+        ctx.font = "14px monospace"; const hw = ctx.measureText(s.color).width;
+        ctx.fillText(s.color, leftX + areaW - 24 - hw, y + rowH / 2 + 5);
+      });
+
+      const commentY = topY + headerH + rowH * state.mainSlots.length + 28;
+      ctx.fillStyle = isDark ? "#1E1E1B" : "#FFFFFF"; ctx.strokeStyle = border;
+      ctx.beginPath(); ctx.roundRect(leftX, commentY, areaW, 110, 16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = fg; ctx.font = "bold 16px sans-serif"; ctx.fillText("배색 조화 코멘트", leftX + 22, commentY + 38);
+      ctx.fillStyle = muted; ctx.font = "16px sans-serif"; ctx.fillText(analyzeHarmony(), leftX + 22, commentY + 72);
+
+      const rightX = 776, rightW = 368, rightH = 488;
+      ctx.fillStyle = isDark ? "#1E1E1B" : "#FFFFFF"; ctx.strokeStyle = border;
+      ctx.beginPath(); ctx.roundRect(rightX, topY, rightW, rightH, 20); ctx.fill(); ctx.stroke();
+
+      const svgBlob = new Blob([buildCharacterSvg(190, 345)], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, rightX + 34, topY + 68, 190, 345);
+        URL.revokeObjectURL(url);
+        ctx.fillStyle = muted; ctx.font = "bold 13px sans-serif"; ctx.fillText("POINT", rightX + 260, topY + 74);
+        state.pointSlots.slice(0, 4).forEach((p, idx) => {
+          const py = topY + 94 + idx * 86;
+          ctx.fillStyle = p.color; ctx.beginPath(); ctx.roundRect(rightX + 256, py, 58, 58, 12); ctx.fill();
+          ctx.strokeStyle = "rgba(0,0,0,0.12)"; ctx.stroke();
+          ctx.fillStyle = fg; ctx.font = "12px sans-serif"; ctx.fillText(p.label, rightX + 256, py + 74);
+        });
+        const a = document.createElement("a");
+        a.download = `ootd-palette-${moodLabel}.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+        showToast("룩북 카드 PNG가 저장되었어요!");
+      };
+      img.src = url;
+    }
+
+    document.getElementById("generateBtn").onclick = generatePalette;
+    document.getElementById("undoBtn").onclick = undo;
+    document.getElementById("addMainSlotBtn").onclick = () => {
+      if (state.mainSlots.length >= 8) return showToast("메인 슬롯은 최대 8개까지 추가할 수 있어요.");
+      pushHistory();
+      state.mainSlots.push({ id: nextId++, label: MAIN_PRESETS[state.mainSlots.length % MAIN_PRESETS.length], color: generateColorForMood(Math.floor(Math.random()*360), 35, 50), locked: false });
+      renderAll();
+    };
+    document.getElementById("addPointSlotBtn").onclick = () => {
+      if (state.pointSlots.length >= 5) return showToast("포인트 칸은 최대 5개까지 추가할 수 있어요.");
+      pushHistory();
+      state.pointSlots.push({ id: nextId++, label: POINT_PRESETS[state.pointSlots.length % POINT_PRESETS.length], color: hslToHex(Math.floor(Math.random()*360), 55, 50), locked: false });
+      renderAll();
+    };
+    document.getElementById("addWardrobeBtn").onclick = () => {
+      const name = document.getElementById("wardrobeNameInput").value.trim() || getKoreanColorName(document.getElementById("wardrobeColorInput").value);
+      state.wardrobe.push({ id: "w" + Date.now(), name, color: document.getElementById("wardrobeColorInput").value.toUpperCase() });
+      localStorage.setItem("ootd_wardrobe", JSON.stringify(state.wardrobe));
+      document.getElementById("wardrobeNameInput").value = "";
+      renderWardrobe();
+    };
+    document.getElementById("savePaletteBtn").onclick = () => {
+      const moodLabel = (MOODS.find(m => m.id === state.mood) || { label: "데일리 뉴트럴" }).label;
+      state.saved.unshift({ mood: state.mood, moodLabel, date: new Date().toLocaleDateString("ko-KR"), mainSlots: JSON.parse(JSON.stringify(state.mainSlots)), pointSlots: JSON.parse(JSON.stringify(state.pointSlots)) });
+      localStorage.setItem("ootd_saved", JSON.stringify(state.saved));
+      renderSaved(); showToast("보관함에 저장했어요!");
+    };
+    document.getElementById("exportPngBtn").onclick = exportPng;
+    document.getElementById("openDrawerBtn").onclick = () => toggleDrawer(true);
+    document.getElementById("closeDrawerBtn").onclick = () => toggleDrawer(false);
+    document.getElementById("drawerBackdrop").onclick = () => toggleDrawer(false);
+    document.getElementById("darkModeBtn").onclick = () => {
+      state.dark = !state.dark;
+      document.documentElement.classList.toggle("dark", state.dark);
+      localStorage.setItem("ootd_dark", state.dark ? "1" : "0");
+    };
+    window.addEventListener("keydown", (e) => {
+      if (["INPUT","SELECT"].includes(e.target.tagName)) return;
+      if (e.code === "Space") { e.preventDefault(); generatePalette(); }
+      else if (e.key.toLowerCase() === "z") undo();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
