@@ -55,15 +55,9 @@
       border: 1px solid rgba(0,0,0,0.12);
       border-radius: 6px;
     }
-    .slot-bar {
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-    .slot-bar:hover {
-      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
-    }
     .toast {
       position: fixed;
-      bottom: 24px;
+      bottom: 88px;
       left: 50%;
       transform: translateX(-50%) translateY(16px);
       opacity: 0;
@@ -84,9 +78,9 @@
     }
   </style>
 </head>
-<body class="min-h-screen antialiased">
+<body class="min-h-screen antialiased pb-28">
   <!-- Header -->
-  <header class="sticky top-0 z-30 border-b backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg) 88%, transparent); border-color: var(--border);">
+  <header class="sticky top-0 z-30 border-b backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg) 90%, transparent); border-color: var(--border);">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <span class="text-lg font-semibold tracking-tight">OOTD 팔레트</span>
@@ -104,32 +98,40 @@
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- Controls -->
-    <section class="card border rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- Top Controls: Mood & Add Slot -->
+    <section class="card border rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-xs font-medium muted mr-1">룩 톤 / 무드</span>
         <div id="moodButtons" class="flex flex-wrap gap-1.5"></div>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
         <button id="addMainSlotBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border card hover:opacity-80">+ 메인 칸 추가</button>
         <button id="addPointSlotBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border card hover:opacity-80">+ 포인트 추가</button>
-        <button id="generateBtn" class="px-4 py-1.5 text-xs font-semibold rounded-lg btn-primary hover:opacity-90">랜덤 조합 뽑기</button>
       </div>
     </section>
 
-    <!-- Main Grid: Palette + Preview -->
+    <!-- Main Sketch Layout: Left (항목 | 색 Table + 포인트 컬러) / Right (예시 캐릭터 이미지) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <!-- Left: Color Slots & Point Slots -->
-      <section class="lg:col-span-8 space-y-4">
-        <!-- Main Vertical Slots -->
-        <div id="mainSlotsContainer" class="grid gap-3"></div>
+      <!-- Left Column: Stacked Table + Point Color -->
+      <section class="lg:col-span-7 space-y-5">
+        <!-- Sketch Table: 항목 | 색 -->
+        <div class="card border rounded-2xl overflow-hidden" style="border-color: var(--border);">
+          <div class="flex items-stretch border-b text-xs font-semibold muted" style="border-color: var(--border); background-color: color-mix(in srgb, var(--bg) 65%, transparent);">
+            <div class="w-28 sm:w-32 px-3 py-2.5 text-center border-r shrink-0" style="border-color: var(--border);">항목</div>
+            <div class="flex-1 px-4 py-2.5 flex items-center justify-between">
+              <span>색</span>
+              <span class="text-[11px] font-normal opacity-80">클릭해서 선택 · 잠금으로 고정</span>
+            </div>
+          </div>
+          <div id="mainSlotsContainer" class="divide-y" style="border-color: var(--border);"></div>
+        </div>
 
-        <!-- Point Slots (Separated Below, Compact Horizontal) -->
-        <div class="border-t border-dashed pt-4 space-y-2.5" style="border-color: var(--border);">
+        <!-- Sketch Bottom Box: 포인트 컬러 -->
+        <div class="card border rounded-2xl p-4 space-y-3" style="border-color: var(--border);">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-medium muted">포인트 컬러 (액세서리 / 소품)</span>
-            <span class="text-[11px] muted">슬롯을 클릭해 선택한 뒤 내 옷장 칩을 누르면 바로 적용돼요</span>
+            <span class="text-xs font-semibold">포인트 컬러</span>
+            <span class="text-[11px] muted">슬롯을 선택하고 내 옷장 칩을 누르면 바로 적용돼요</span>
           </div>
           <div id="pointSlotsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
@@ -160,30 +162,38 @@
         </div>
       </section>
 
-      <!-- Right: Slim Block Character Preview + Right-side Large Point Swatches -->
-      <aside class="lg:col-span-4 card border rounded-2xl p-5 sticky top-20 space-y-4">
+      <!-- Right Column: 예시 캐릭터 이미지 + 포인트 스와치 -->
+      <aside class="lg:col-span-5 card border rounded-2xl p-5 lg:sticky lg:top-20 space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold">실시간 코디 미리보기</h2>
-          <span id="activeMoodBadge" class="text-[11px] px-2 py-0.5 rounded-full border muted" style="border-color: var(--border);">데일리 뉴트럴</span>
+          <h2 class="text-sm font-semibold">예시 캐릭터 이미지</h2>
+          <span id="activeMoodBadge" class="text-[11px] px-2.5 py-0.5 rounded-full border muted" style="border-color: var(--border);">데일리 뉴트럴</span>
         </div>
 
-        <div class="rounded-xl p-4 flex items-center justify-center gap-5 border min-h-[300px]" style="background-color: var(--bg); border-color: var(--border);">
-          <!-- Slim Minecraft-style Block Character SVG -->
+        <div class="rounded-xl p-5 flex items-center justify-center gap-6 border min-h-[360px]" style="background-color: var(--bg); border-color: var(--border);">
           <div id="characterSvgWrap" class="flex items-center justify-center"></div>
 
-          <!-- Point Color Swatches (Larger, placed to the right of character) -->
+          <!-- Large Point Color Swatches (Right of Character) -->
           <div class="flex flex-col items-center gap-3">
-            <span class="text-[10px] font-medium muted tracking-wider uppercase">POINT</span>
-            <div id="previewPointSwatches" class="flex flex-col gap-2.5"></div>
+            <span class="text-[10px] font-semibold muted tracking-wider uppercase">POINT</span>
+            <div id="previewPointSwatches" class="flex flex-col gap-3"></div>
           </div>
         </div>
 
         <p class="text-[11px] muted leading-relaxed">
-          슬롯의 의상 종류를 <strong>롱치마, 짧은치마, 원피스, 반바지</strong> 등으로 바꾸면 캐릭터의 블록 실루엣에 즉시 반영됩니다.
+          왼쪽 항목에서 <strong>롱치마, 짧은치마, 원피스, 반바지</strong> 등으로 바꾸면 캐릭터의 블록 실루엣에 즉시 반영됩니다.
         </p>
       </aside>
     </div>
   </main>
+
+  <!-- Fixed Bottom Floating Random Generate Bar -->
+  <div class="fixed bottom-5 left-0 right-0 z-40 flex justify-center px-4 pointer-events-none">
+    <div class="pointer-events-auto flex items-center gap-2 p-1.5 rounded-2xl border shadow-xl backdrop-blur-md" style="background-color: color-mix(in srgb, var(--card) 92%, transparent); border-color: var(--border);">
+      <button id="generateBtn" class="px-8 py-3 text-sm font-semibold rounded-xl btn-primary hover:opacity-90 active:scale-[0.98] transition shadow-sm">
+        ↻ 랜덤 조합 뽑기
+      </button>
+    </div>
+  </div>
 
   <!-- Saved Palettes Slide-over Drawer -->
   <div id="drawerBackdrop" class="fixed inset-0 bg-black/30 z-40 hidden"></div>
@@ -239,752 +249,4 @@
       { name: "포레스트 그린", hex: "#2E473B" },
       { name: "버건디", hex: "#6B2737" },
       { name: "테라코타", hex: "#B85D43" },
-      { name: "브릭 레드", hex: "#9E3B33" },
-      { name: "더스티 핑크", hex: "#D4A5A5" },
-      { name: "로즈 핑크", hex: "#C97D86" },
-      { name: "코랄", hex: "#E58A73" },
-      { name: "머스타드", hex: "#C99A3B" },
-      { name: "버터 옐로우", hex: "#EFE0A2" },
-      { name: "라벤더", hex: "#C4B5D6" },
-      { name: "플럼", hex: "#5D3A58" }
-    ];
-
-    const MOOD_POOLS = {
-      neutral: ["#F4F2EC","#EAE3D2","#D6CBB8","#CBB89D","#8B7D72","#6E5242","#D0D2D1","#9FA2A5","#43464B","#1B1B1D","#212D40","#4F6D8A","#6B7052"],
-      springWarm: ["#F2E6C9","#EAE3D2","#E58A73","#EFE0A2","#B8D8C8","#C99A3B","#B85D43","#D4A5A5","#A8C6DC","#6E5242","#CBB89D"],
-      summerCool: ["#D4E4EE","#A8C6DC","#C4B5D6","#D4A5A5","#9FA2A5","#D0D2D1","#F4F2EC","#4F6D8A","#9CAF9B","#C97D86","#2D3B55"],
-      autumnWarm: ["#B0895A","#6E5242","#3D2B24","#6B7052","#5A6343","#B85D43","#9E3B33","#C99A3B","#CBB89D","#D6CBB8","#43464B"],
-      winterCool: ["#1B1B1D","#F4F2EC","#212D40","#43464B","#6B2737","#2E473B","#5D3A58","#D0D2D1","#2D3B55","#C97D86"]
-    };
-
-    // State
-    let state = {
-      mood: "neutral",
-      selectedSlot: { type: "main", id: 0 },
-      mainSlots: [
-        { id: 1, label: "겉옷", color: "#43464B", locked: false },
-        { id: 2, label: "상의", color: "#F4F2EC", locked: false },
-        { id: 3, label: "바지", color: "#212D40", locked: false },
-        { id: 4, label: "신발", color: "#6E5242", locked: false }
-      ],
-      pointSlots: [
-        { id: 101, label: "가방", color: "#B85D43", locked: false }
-      ],
-      history: [],
-      wardrobe: JSON.parse(localStorage.getItem("ootd_wardrobe") || "[]"),
-      saved: JSON.parse(localStorage.getItem("ootd_saved") || "[]"),
-      dark: localStorage.getItem("ootd_dark") === "1"
-    };
-    let nextId = 200;
-
-    if (state.wardrobe.length === 0) {
-      state.wardrobe = [
-        { id: "w1", name: "블랙 슬랙스", color: "#1B1B1D" },
-        { id: "w2", name: "오프화이트 티", color: "#F4F2EC" },
-        { id: "w3", name: "네이비 코트", color: "#212D40" }
-      ];
-    }
-
-    if (state.dark) document.documentElement.classList.add("dark");
-
-    // Color Helpers
-    function hexToRgb(hex) {
-      const n = parseInt(hex.replace("#", ""), 16);
-      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-    }
-    function rgbToHex(r, g, b) {
-      return "#" + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("").toUpperCase();
-    }
-    function hslToHex(h, s, l) {
-      s /= 100; l /= 100;
-      const a = s * Math.min(l, 1 - l);
-      const f = n => {
-        const k = (n + h / 30) % 12;
-        const c = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
-        return Math.round(255 * c).toString(16).padStart(2, "0");
-      };
-      return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
-    }
-    function hexToHsl(hex) {
-      let { r, g, b } = hexToRgb(hex);
-      r /= 255; g /= 255; b /= 255;
-      const max = Math.max(r, g, b), min = Math.min(r, g, b);
-      let h = 0, s = 0, l = (max + min) / 2;
-      if (max !== min) {
-        const d = max - min;
-        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-        if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
-        else if (max === g) h = (b - r) / d + 2;
-        else h = (r - g) / d + 4;
-        h /= 6;
-      }
-      return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
-    }
-    function getLuminance(hex) {
-      const { r, g, b } = hexToRgb(hex);
-      return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    }
-    function getContrastText(hex) {
-      return getLuminance(hex) > 0.62 ? "#1A1A1A" : "#FFFFFF";
-    }
-    function getKoreanColorName(hex) {
-      const target = hexToRgb(hex);
-      let best = FASHION_COLORS[0], minDist = Infinity;
-      for (const c of FASHION_COLORS) {
-        const rgb = hexToRgb(c.hex);
-        const d = (target.r - rgb.r) ** 2 + (target.g - rgb.g) ** 2 + (target.b - rgb.b) ** 2;
-        if (d < minDist) { minDist = d; best = c; }
-      }
-      return best.name;
-    }
-    function pickRandom(arr) {
-      return arr[Math.floor(Math.random() * arr.length)];
-    }
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove("show"), 1800);
-    }
-    function pushHistory() {
-      state.history.push(JSON.stringify({
-        mainSlots: state.mainSlots,
-        pointSlots: state.pointSlots,
-        mood: state.mood
-      }));
-      if (state.history.length > 20) state.history.shift();
-      updateUndoButton();
-    }
-    function updateUndoButton() {
-      document.getElementById("undoBtn").disabled = state.history.length === 0;
-    }
-    function undo() {
-      if (!state.history.length) return;
-      const prev = JSON.parse(state.history.pop());
-      state.mainSlots = prev.mainSlots;
-      state.pointSlots = prev.pointSlots;
-      state.mood = prev.mood;
-      renderAll();
-      showToast("직전 조합으로 되돌렸어요.");
-    }
-
-    // Palette Generation
-    function generateColorForMood(baseHue, baseSat, baseLight) {
-      const m = state.mood;
-      if (MOOD_POOLS[m]) {
-        return pickRandom(MOOD_POOLS[m]);
-      }
-      if (m === "toneOnTone") {
-        const h = (baseHue + (Math.random() * 14 - 7) + 360) % 360;
-        const s = Math.max(10, Math.min(75, baseSat + (Math.random() * 20 - 10)));
-        const l = Math.max(15, Math.min(92, 18 + Math.random() * 72));
-        return hslToHex(h, s, l);
-      }
-      if (m === "toneInTone") {
-        const h = Math.floor(Math.random() * 360);
-        const s = Math.max(18, Math.min(68, baseSat + (Math.random() * 12 - 6)));
-        const l = Math.max(25, Math.min(82, baseLight + (Math.random() * 10 - 5)));
-        return hslToHex(h, s, l);
-      }
-      return hslToHex(Math.floor(Math.random() * 360), 15 + Math.floor(Math.random() * 70), 18 + Math.floor(Math.random() * 68));
-    }
-
-    function generatePalette() {
-      pushHistory();
-      const baseHue = Math.floor(Math.random() * 360);
-      const baseSat = 25 + Math.floor(Math.random() * 40);
-      const baseLight = 35 + Math.floor(Math.random() * 35);
-
-      state.mainSlots.forEach(slot => {
-        if (!slot.locked) {
-          slot.color = generateColorForMood(baseHue, baseSat, baseLight);
-        }
-      });
-
-      state.pointSlots.forEach(slot => {
-        if (!slot.locked) {
-          if (state.mood === "neutral") {
-            const pHue = Math.floor(Math.random() * 360);
-            slot.color = hslToHex(pHue, 48 + Math.floor(Math.random() * 30), 42 + Math.floor(Math.random() * 20));
-          } else {
-            slot.color = generateColorForMood((baseHue + 150) % 360, Math.min(80, baseSat + 25), baseLight);
-          }
-        }
-      });
-
-      renderAll();
-    }
-
-    // Harmony Analysis
-    function analyzeHarmony() {
-      const all = [...state.mainSlots, ...state.pointSlots];
-      const lums = state.mainSlots.map(s => getLuminance(s.color));
-      const diff = lums.length ? Math.max(...lums) - Math.min(...lums) : 0;
-      const pointSat = state.pointSlots.length ? Math.max(...state.pointSlots.map(s => hexToHsl(s.color).s)) : 0;
-
-      if (diff >= 0.45 && pointSat >= 45) return "명도 대비가 뚜렷하고 포인트가 살아있는 배색이에요.";
-      if (diff >= 0.45) return "밝기와 어두움의 균형이 안정적인 데일리 배색이에요.";
-      if (diff < 0.22) return "비슷한 밝기로 이어져 차분하고 미니멀한 무드예요.";
-      if (pointSat >= 55) return "포인트 컬러가 시선을 확 끌어주는 감각적인 조합이에요.";
-      return "자연스럽고 무난하게 소화하기 좋은 조화로운 배색이에요.";
-    }
-
-    // Find slot color by label priority
-    function findColor(labels, fallback) {
-      for (const lbl of labels) {
-        const m = state.mainSlots.find(s => s.label === lbl);
-        if (m) return m.color;
-      }
-      return fallback;
-    }
-    function hasLabel(labels) {
-      return state.mainSlots.some(s => labels.includes(s.label));
-    }
-
-    // Build Slim Minecraft-style Block Character SVG string
-    function buildCharacterSvg(width = 140, height = 250) {
-      const skin = "#E8CBB3";
-      const hatColor = findColor(["모자"], null);
-      const outerColor = findColor(["겉옷"], null);
-      const topColor = findColor(["상의", "이너", "원피스"], "#D8D6CF");
-      const scarfColor = findColor(["머플러"], null);
-      const bottomColor = findColor(["원피스", "롱치마", "짧은치마", "반바지", "바지"], "#3E434C");
-      const sockColor = findColor(["양말"], null);
-      const shoeColor = findColor(["신발"], "#2C2B29");
-
-      const isOnePiece = hasLabel(["원피스"]);
-      const isLongSkirt = hasLabel(["롱치마"]);
-      const isShortSkirt = hasLabel(["짧은치마"]);
-      const isShorts = hasLabel(["반바지"]);
-
-      const topFill = isOnePiece ? findColor(["원피스"], topColor) : topColor;
-      const sleeveFill = outerColor || topFill;
-
-      // Slim proportions on viewBox 0 0 120 220
-      let parts = [];
-      // Head
-      parts.push(`<rect x="44" y="22" width="32" height="30" rx="2" fill="${skin}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-      if (hatColor) {
-        parts.push(`<rect x="42" y="14" width="36" height="12" rx="2" fill="${hatColor}" stroke="rgba(0,0,0,0.14)" stroke-width="1"/>`);
-        parts.push(`<rect x="38" y="23" width="44" height="5" rx="1.5" fill="${hatColor}" stroke="rgba(0,0,0,0.14)" stroke-width="1"/>`);
-      }
-
-      // Neck / Scarf
-      if (scarfColor) {
-        parts.push(`<rect x="42" y="51" width="36" height="10" rx="2" fill="${scarfColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-        parts.push(`<rect x="62" y="58" width="9" height="24" rx="1.5" fill="${scarfColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-      }
-
-      // Slim Arms (width 13)
-      parts.push(`<rect x="27" y="56" width="13" height="58" rx="2" fill="${sleeveFill}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-      parts.push(`<rect x="27" y="106" width="13" height="10" rx="1.5" fill="${skin}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-      parts.push(`<rect x="80" y="56" width="13" height="58" rx="2" fill="${sleeveFill}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-      parts.push(`<rect x="80" y="106" width="13" height="10" rx="1.5" fill="${skin}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-
-      // Slim Torso (width 38, x=41..79)
-      parts.push(`<rect x="41" y="56" width="38" height="60" rx="2" fill="${topFill}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-      if (outerColor && !isOnePiece) {
-        // Left & right open jacket panels
-        parts.push(`<rect x="41" y="56" width="13" height="64" rx="1.5" fill="${outerColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-        parts.push(`<rect x="66" y="56" width="13" height="64" rx="1.5" fill="${outerColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-      }
-
-      // Lower body (Slim legs: width 16 each)
-      if (isOnePiece || isLongSkirt) {
-        parts.push(`<rect x="41" y="116" width="38" height="62" rx="2" fill="${bottomColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-        // Exposed ankles / socks
-        parts.push(`<rect x="43" y="178" width="15" height="14" rx="1" fill="${sockColor || skin}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
-        parts.push(`<rect x="62" y="178" width="15" height="14" rx="1" fill="${sockColor || skin}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
-      } else if (isShortSkirt) {
-        parts.push(`<rect x="41" y="116" width="38" height="28" rx="2" fill="${bottomColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-        parts.push(`<rect x="43" y="144" width="15" height="48" rx="1" fill="${skin}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
-        parts.push(`<rect x="62" y="144" width="15" height="48" rx="1" fill="${skin}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
-        if (sockColor) {
-          parts.push(`<rect x="43" y="172" width="15" height="20" rx="1" fill="${sockColor}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
-          parts.push(`<rect x="62" y="172" width="15" height="20" rx="1" fill="${sockColor}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
-        }
-      } else if (isShorts) {
-        parts.push(`<rect x="41" y="116" width="18" height="30" rx="1.5" fill="${bottomColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-        parts.push(`<rect x="61" y="116" width="18" height="30" rx="1.5" fill="${bottomColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-        parts.push(`<rect x="43" y="146" width="15" height="46" rx="1" fill="${skin}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
-        parts.push(`<rect x="62" y="146" width="15" height="46" rx="1" fill="${skin}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
-        if (sockColor) {
-          parts.push(`<rect x="43" y="172" width="15" height="20" rx="1" fill="${sockColor}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
-          parts.push(`<rect x="62" y="172" width="15" height="20" rx="1" fill="${sockColor}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
-        }
-      } else {
-        // Pants
-        parts.push(`<rect x="41" y="116" width="18" height="72" rx="1.5" fill="${bottomColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-        parts.push(`<rect x="61" y="116" width="18" height="72" rx="1.5" fill="${bottomColor}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`);
-        if (sockColor) {
-          parts.push(`<rect x="42" y="182" width="16" height="10" rx="1" fill="${sockColor}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
-          parts.push(`<rect x="62" y="182" width="16" height="10" rx="1" fill="${sockColor}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>`);
-        }
-      }
-
-      // Shoes
-      parts.push(`<rect x="41" y="191" width="18" height="13" rx="2" fill="${shoeColor}" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>`);
-      parts.push(`<rect x="61" y="191" width="18" height="13" rx="2" fill="${shoeColor}" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>`);
-
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 218" width="${width}" height="${height}">${parts.join("")}</svg>`;
-    }
-
-    // Renderers
-    function renderMoods() {
-      const wrap = document.getElementById("moodButtons");
-      wrap.innerHTML = "";
-      MOODS.forEach(m => {
-        const active = state.mood === m.id;
-        const btn = document.createElement("button");
-        btn.textContent = m.label;
-        btn.className = `px-3 py-1 text-xs font-medium rounded-full border transition ${active ? "btn-primary border-transparent" : "card hover:opacity-80"}`;
-        btn.onclick = () => {
-          state.mood = m.id;
-          renderMoods();
-          document.getElementById("activeMoodBadge").textContent = m.label;
-          generatePalette();
-        };
-        wrap.appendChild(btn);
-      });
-      const current = MOODS.find(m => m.id === state.mood);
-      document.getElementById("activeMoodBadge").textContent = current ? current.label : "데일리 뉴트럴";
-    }
-
-    function renderMainSlots() {
-      const wrap = document.getElementById("mainSlotsContainer");
-      const count = state.mainSlots.length;
-      const cols = count <= 2 ? "grid-cols-2" : count <= 3 ? "grid-cols-3" : count <= 4 ? "grid-cols-2 sm:grid-cols-4" : count <= 5 ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-2 sm:grid-cols-4";
-      wrap.className = `grid ${cols} gap-3`;
-      wrap.innerHTML = "";
-
-      state.mainSlots.forEach(slot => {
-        const isSelected = state.selectedSlot.type === "main" && state.selectedSlot.id === slot.id;
-        const textCol = getContrastText(slot.color);
-        const card = document.createElement("div");
-        card.className = `slot-bar rounded-2xl border overflow-hidden flex flex-col cursor-pointer ${isSelected ? "ring-2 ring-offset-2 ring-neutral-500" : ""}`;
-        card.style.borderColor = "var(--border)";
-        card.onclick = (e) => {
-          if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
-          state.selectedSlot = { type: "main", id: slot.id };
-          renderMainSlots();
-          renderPointSlots();
-        };
-
-        card.innerHTML = `
-          <div class="h-48 sm:h-60 p-3 flex flex-col justify-between" style="background-color: ${slot.color}; color: ${textCol};">
-            <div class="flex items-center justify-between gap-1">
-              <button data-act="lock" class="text-[11px] px-2 py-0.5 rounded-md font-medium backdrop-blur-sm" style="background: rgba(128,128,128,0.22); color: ${textCol};">
-                ${slot.locked ? "잠금됨" : "잠금"}
-              </button>
-              ${state.mainSlots.length > 2 ? `<button data-act="del" class="text-[11px] px-1.5 py-0.5 rounded-md" style="background: rgba(128,128,128,0.22); color: ${textCol};">✕</button>` : ""}
-            </div>
-            <div class="space-y-0.5">
-              <div class="text-sm font-semibold">${getKoreanColorName(slot.color)}</div>
-              <button data-act="copy" class="text-[11px] opacity-85 hover:opacity-100 underline-offset-2 hover:underline font-mono">${slot.color}</button>
-            </div>
-          </div>
-          <div class="p-2.5 card flex items-center justify-between gap-2 border-t" style="border-color: var(--border);">
-            <select data-act="label" class="text-xs font-medium bg-transparent focus:outline-none cursor-pointer flex-1">
-              ${MAIN_PRESETS.map(p => `<option value="${p}" ${slot.label === p ? "selected" : ""} style="color:#1A1A1A;">${p}</option>`).join("")}
-            </select>
-            <input data-act="color" type="color" value="${slot.color}" class="w-6 h-6 shrink-0" title="직접 색상 조정" />
-          </div>
-        `;
-
-        card.querySelector('[data-act="lock"]').onclick = () => { slot.locked = !slot.locked; renderMainSlots(); };
-        const delBtn = card.querySelector('[data-act="del"]');
-        if (delBtn) delBtn.onclick = () => {
-          pushHistory();
-          state.mainSlots = state.mainSlots.filter(s => s.id !== slot.id);
-          renderAll();
-        };
-        card.querySelector('[data-act="copy"]').onclick = () => {
-          navigator.clipboard?.writeText(slot.color);
-          showToast(`${slot.color} 복사했어요!`);
-        };
-        card.querySelector('[data-act="label"]').onchange = (e) => { slot.label = e.target.value; renderPreview(); };
-        card.querySelector('[data-act="color"]').oninput = (e) => {
-          slot.color = e.target.value.toUpperCase();
-          renderMainSlots();
-          renderPreview();
-          renderHarmony();
-        };
-
-        wrap.appendChild(card);
-      });
-    }
-
-    function renderPointSlots() {
-      const wrap = document.getElementById("pointSlotsContainer");
-      wrap.innerHTML = "";
-      state.pointSlots.forEach(slot => {
-        const isSelected = state.selectedSlot.type === "point" && state.selectedSlot.id === slot.id;
-        const row = document.createElement("div");
-        row.className = `card border rounded-xl p-2.5 flex items-center gap-3 cursor-pointer ${isSelected ? "ring-2 ring-offset-1 ring-neutral-500" : ""}`;
-        row.style.borderColor = "var(--border)";
-        row.onclick = (e) => {
-          if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
-          state.selectedSlot = { type: "point", id: slot.id };
-          renderMainSlots();
-          renderPointSlots();
-        };
-
-        row.innerHTML = `
-          <div class="w-11 h-11 rounded-lg border shrink-0" style="background-color: ${slot.color}; border-color: rgba(0,0,0,0.12);"></div>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-1.5">
-              <select data-act="label" class="text-xs font-semibold bg-transparent focus:outline-none cursor-pointer">
-                ${POINT_PRESETS.map(p => `<option value="${p}" ${slot.label === p ? "selected" : ""} style="color:#1A1A1A;">${p}</option>`).join("")}
-              </select>
-              <span class="text-[11px] muted truncate">${getKoreanColorName(slot.color)}</span>
-            </div>
-            <button data-act="copy" class="text-[10px] muted font-mono hover:underline">${slot.color}</button>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <input data-act="color" type="color" value="${slot.color}" class="w-6 h-6" />
-            <button data-act="lock" class="text-[10px] px-2 py-1 rounded-md border card">${slot.locked ? "잠금됨" : "잠금"}</button>
-            ${state.pointSlots.length > 1 ? `<button data-act="del" class="text-[10px] px-1.5 py-1 rounded-md border card">✕</button>` : ""}
-          </div>
-        `;
-
-        row.querySelector('[data-act="label"]').onchange = (e) => { slot.label = e.target.value; renderPreview(); };
-        row.querySelector('[data-act="copy"]').onclick = () => {
-          navigator.clipboard?.writeText(slot.color);
-          showToast(`${slot.color} 복사했어요!`);
-        };
-        row.querySelector('[data-act="color"]').oninput = (e) => {
-          slot.color = e.target.value.toUpperCase();
-          renderPointSlots();
-          renderPreview();
-          renderHarmony();
-        };
-        row.querySelector('[data-act="lock"]').onclick = () => { slot.locked = !slot.locked; renderPointSlots(); };
-        const delBtn = row.querySelector('[data-act="del"]');
-        if (delBtn) delBtn.onclick = () => {
-          pushHistory();
-          state.pointSlots = state.pointSlots.filter(s => s.id !== slot.id);
-          renderAll();
-        };
-        wrap.appendChild(row);
-      });
-    }
-
-    function renderPreview() {
-      document.getElementById("characterSvgWrap").innerHTML = buildCharacterSvg(146, 260);
-      const pw = document.getElementById("previewPointSwatches");
-      pw.innerHTML = "";
-      state.pointSlots.forEach(slot => {
-        const box = document.createElement("div");
-        box.className = "flex flex-col items-center gap-1";
-        box.innerHTML = `
-          <div class="w-12 h-12 rounded-xl border shadow-sm" style="background-color: ${slot.color}; border-color: rgba(0,0,0,0.14);" title="${slot.label} · ${getKoreanColorName(slot.color)} (${slot.color})"></div>
-          <span class="text-[10px] muted font-medium">${slot.label}</span>
-        `;
-        pw.appendChild(box);
-      });
-    }
-
-    function renderHarmony() {
-      document.getElementById("harmonyComment").textContent = analyzeHarmony();
-      const bar = document.getElementById("ratioBar");
-      bar.innerHTML = "";
-      const mainWeight = 85 / Math.max(1, state.mainSlots.length);
-      const pointWeight = 15 / Math.max(1, state.pointSlots.length);
-
-      state.mainSlots.forEach(s => {
-        const seg = document.createElement("div");
-        seg.style.width = `${mainWeight}%`;
-        seg.style.backgroundColor = s.color;
-        seg.title = `${s.label}: ${getKoreanColorName(s.color)}`;
-        bar.appendChild(seg);
-      });
-      state.pointSlots.forEach(s => {
-        const seg = document.createElement("div");
-        seg.style.width = `${pointWeight}%`;
-        seg.style.backgroundColor = s.color;
-        seg.title = `포인트(${s.label}): ${getKoreanColorName(s.color)}`;
-        bar.appendChild(seg);
-      });
-    }
-
-    function renderWardrobe() {
-      const wrap = document.getElementById("wardrobeChipsContainer");
-      wrap.innerHTML = "";
-      state.wardrobe.forEach(item => {
-        const chip = document.createElement("div");
-        chip.className = "flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-full border card text-xs cursor-pointer hover:opacity-85";
-        chip.style.borderColor = "var(--border)";
-        chip.innerHTML = `
-          <span class="w-3.5 h-3.5 rounded-full border" style="background-color:${item.color}; border-color:rgba(0,0,0,0.15);"></span>
-          <span>${item.name}</span>
-          <button data-act="del" class="ml-0.5 text-[10px] opacity-50 hover:opacity-100">✕</button>
-        `;
-        chip.onclick = (e) => {
-          if (e.target.dataset.act === "del") {
-            state.wardrobe = state.wardrobe.filter(w => w.id !== item.id);
-            localStorage.setItem("ootd_wardrobe", JSON.stringify(state.wardrobe));
-            renderWardrobe();
-            return;
-          }
-          const targetArr = state.selectedSlot.type === "point" ? state.pointSlots : state.mainSlots;
-          const target = targetArr.find(s => s.id === state.selectedSlot.id) || state.mainSlots[0];
-          if (target) {
-            pushHistory();
-            target.color = item.color;
-            target.locked = true;
-            renderAll();
-            showToast(`${target.label}에 '${item.name}' 색을 입히고 잠갔어요.`);
-          }
-        };
-        wrap.appendChild(chip);
-      });
-    }
-
-    function renderSaved() {
-      document.getElementById("savedCount").textContent = state.saved.length;
-      const list = document.getElementById("savedList");
-      list.innerHTML = "";
-      if (!state.saved.length) {
-        list.innerHTML = `<p class="text-xs muted text-center py-8">아직 보관함에 저장된 코디가 없어요.</p>`;
-        return;
-      }
-      state.saved.forEach((entry, idx) => {
-        const card = document.createElement("div");
-        card.className = "card border rounded-xl p-3 space-y-2";
-        card.style.borderColor = "var(--border)";
-        const all = [...entry.mainSlots, ...entry.pointSlots];
-        card.innerHTML = `
-          <div class="flex items-center justify-between text-[11px] muted">
-            <span>${entry.moodLabel}</span>
-            <span>${entry.date}</span>
-          </div>
-          <div class="flex h-8 rounded-lg overflow-hidden border" style="border-color: var(--border);">
-            ${all.map(s => `<div class="flex-1" style="background-color:${s.color};" title="${s.label}: ${s.color}"></div>`).join("")}
-          </div>
-          <div class="flex justify-end gap-2">
-            <button data-act="load" class="text-[11px] px-2.5 py-1 rounded-md border card hover:opacity-80">불러오기</button>
-            <button data-act="del" class="text-[11px] px-2.5 py-1 rounded-md border card hover:opacity-80">삭제</button>
-          </div>
-        `;
-        card.querySelector('[data-act="load"]').onclick = () => {
-          pushHistory();
-          state.mainSlots = JSON.parse(JSON.stringify(entry.mainSlots));
-          state.pointSlots = JSON.parse(JSON.stringify(entry.pointSlots));
-          state.mood = entry.mood;
-          renderAll();
-          toggleDrawer(false);
-          showToast("보관함 코디를 불러왔어요.");
-        };
-        card.querySelector('[data-act="del"]').onclick = () => {
-          state.saved.splice(idx, 1);
-          localStorage.setItem("ootd_saved", JSON.stringify(state.saved));
-          renderSaved();
-        };
-        list.appendChild(card);
-      });
-    }
-
-    function renderAll() {
-      renderMoods();
-      renderMainSlots();
-      renderPointSlots();
-      renderPreview();
-      renderHarmony();
-      renderWardrobe();
-      renderSaved();
-      updateUndoButton();
-    }
-
-    function toggleDrawer(open) {
-      document.getElementById("savedDrawer").classList.toggle("open", open);
-      document.getElementById("drawerBackdrop").classList.toggle("hidden", !open);
-    }
-
-    // Export Lookbook Card PNG (Palette + Slim Character + Right-side Large Point Swatches + Mood Text)
-    async function exportPng() {
-      const canvas = document.createElement("canvas");
-      const W = 1200, H = 700;
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext("2d");
-
-      const isDark = state.dark;
-      const bg = isDark ? "#151513" : "#F7F6F2";
-      const fg = isDark ? "#F2F1EC" : "#1A1A1A";
-      const muted = isDark ? "#9E9D96" : "#6B6A65";
-      const border = isDark ? "#2E2E2A" : "#E5E4DF";
-
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-
-      // Header
-      const moodLabel = (MOODS.find(m => m.id === state.mood) || { label: "데일리 뉴트럴" }).label;
-      const today = new Date().toLocaleDateString("ko-KR");
-      ctx.fillStyle = fg;
-      ctx.font = "bold 30px sans-serif";
-      ctx.fillText("OOTD 팔레트 룩북", 56, 72);
-
-      // Mood Badge
-      ctx.font = "600 18px sans-serif";
-      const badgeText = `룩 톤 / 컨셉 : ${moodLabel}`;
-      const bw = ctx.measureText(badgeText).width + 36;
-      ctx.fillStyle = isDark ? "#262623" : "#FFFFFF";
-      ctx.strokeStyle = border;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(56, 94, bw, 38, 19);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = fg;
-      ctx.fillText(badgeText, 74, 119);
-
-      ctx.fillStyle = muted;
-      ctx.font = "16px sans-serif";
-      ctx.fillText(today, W - 56 - ctx.measureText(today).width, 72);
-
-      // Left: Main Color Array
-      const leftX = 56, topY = 166, areaW = 680, mainH = 320;
-      const slotW = (areaW - (state.mainSlots.length - 1) * 14) / state.mainSlots.length;
-      state.mainSlots.forEach((s, i) => {
-        const x = leftX + i * (slotW + 14);
-        ctx.fillStyle = s.color;
-        ctx.beginPath();
-        ctx.roundRect(x, topY, slotW, mainH, 16);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(0,0,0,0.08)";
-        ctx.stroke();
-
-        ctx.fillStyle = getContrastText(s.color);
-        ctx.font = "bold 17px sans-serif";
-        ctx.fillText(s.label, x + 16, topY + mainH - 58);
-        ctx.font = "14px sans-serif";
-        ctx.fillText(getKoreanColorName(s.color), x + 16, topY + mainH - 36);
-        ctx.font = "12px monospace";
-        ctx.fillText(s.color, x + 16, topY + mainH - 16);
-      });
-
-      // Left Bottom: Harmony Comment
-      ctx.fillStyle = isDark ? "#1E1E1B" : "#FFFFFF";
-      ctx.strokeStyle = border;
-      ctx.beginPath();
-      ctx.roundRect(leftX, topY + mainH + 26, areaW, 110, 16);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = fg;
-      ctx.font = "bold 16px sans-serif";
-      ctx.fillText("배색 조화 코멘트", leftX + 22, topY + mainH + 62);
-      ctx.fillStyle = muted;
-      ctx.font = "16px sans-serif";
-      ctx.fillText(analyzeHarmony(), leftX + 22, topY + mainH + 96);
-
-      // Right Card: Slim Character + Large Point Swatches on Right
-      const rightX = 776, rightW = 368, rightH = 456;
-      ctx.fillStyle = isDark ? "#1E1E1B" : "#FFFFFF";
-      ctx.strokeStyle = border;
-      ctx.beginPath();
-      ctx.roundRect(rightX, topY, rightW, rightH, 20);
-      ctx.fill();
-      ctx.stroke();
-
-      // Render SVG character into Canvas
-      const svgString = buildCharacterSvg(190, 345);
-      const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(svgBlob);
-      const img = new Image();
-      img.onload = () => {
-        ctx.drawImage(img, rightX + 34, topY + 52, 190, 345);
-        URL.revokeObjectURL(url);
-
-        // Point Swatches to the Right of Character
-        ctx.fillStyle = muted;
-        ctx.font = "bold 13px sans-serif";
-        ctx.fillText("POINT", rightX + 260, topY + 74);
-
-        state.pointSlots.slice(0, 4).forEach((p, idx) => {
-          const py = topY + 94 + idx * 82;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.roundRect(rightX + 256, py, 56, 56, 12);
-          ctx.fill();
-          ctx.strokeStyle = "rgba(0,0,0,0.12)";
-          ctx.stroke();
-          ctx.fillStyle = fg;
-          ctx.font = "12px sans-serif";
-          ctx.fillText(p.label, rightX + 256, py + 72);
-        });
-
-        const a = document.createElement("a");
-        a.download = `ootd-palette-${moodLabel}.png`;
-        a.href = canvas.toDataURL("image/png");
-        a.click();
-        showToast("룩북 카드 PNG가 저장되었어요!");
-      };
-      img.src = url;
-    }
-
-    // Event Listeners
-    document.getElementById("generateBtn").onclick = generatePalette;
-    document.getElementById("undoBtn").onclick = undo;
-    document.getElementById("addMainSlotBtn").onclick = () => {
-      if (state.mainSlots.length >= 8) return showToast("메인 슬롯은 최대 8개까지 추가할 수 있어요.");
-      pushHistory();
-      const label = MAIN_PRESETS[state.mainSlots.length % MAIN_PRESETS.length];
-      state.mainSlots.push({ id: nextId++, label, color: generateColorForMood(Math.floor(Math.random()*360), 35, 50), locked: false });
-      renderAll();
-    };
-    document.getElementById("addPointSlotBtn").onclick = () => {
-      if (state.pointSlots.length >= 5) return showToast("포인트 칸은 최대 5개까지 추가할 수 있어요.");
-      pushHistory();
-      const label = POINT_PRESETS[state.pointSlots.length % POINT_PRESETS.length];
-      state.pointSlots.push({ id: nextId++, label, color: hslToHex(Math.floor(Math.random()*360), 55, 50), locked: false });
-      renderAll();
-    };
-    document.getElementById("addWardrobeBtn").onclick = () => {
-      const name = document.getElementById("wardrobeNameInput").value.trim() || getKoreanColorName(document.getElementById("wardrobeColorInput").value);
-      const color = document.getElementById("wardrobeColorInput").value.toUpperCase();
-      state.wardrobe.push({ id: "w" + Date.now(), name, color });
-      localStorage.setItem("ootd_wardrobe", JSON.stringify(state.wardrobe));
-      document.getElementById("wardrobeNameInput").value = "";
-      renderWardrobe();
-    };
-    document.getElementById("savePaletteBtn").onclick = () => {
-      const moodLabel = (MOODS.find(m => m.id === state.mood) || { label: "데일리 뉴트럴" }).label;
-      state.saved.unshift({
-        mood: state.mood,
-        moodLabel,
-        date: new Date().toLocaleDateString("ko-KR"),
-        mainSlots: JSON.parse(JSON.stringify(state.mainSlots)),
-        pointSlots: JSON.parse(JSON.stringify(state.pointSlots))
-      });
-      localStorage.setItem("ootd_saved", JSON.stringify(state.saved));
-      renderSaved();
-      showToast("보관함에 저장했어요!");
-    };
-    document.getElementById("exportPngBtn").onclick = exportPng;
-    document.getElementById("openDrawerBtn").onclick = () => toggleDrawer(true);
-    document.getElementById("closeDrawerBtn").onclick = () => toggleDrawer(false);
-    document.getElementById("drawerBackdrop").onclick = () => toggleDrawer(false);
-    document.getElementById("darkModeBtn").onclick = () => {
-      state.dark = !state.dark;
-      document.documentElement.classList.toggle("dark", state.dark);
-      localStorage.setItem("ootd_dark", state.dark ? "1" : "0");
-    };
-
-    window.addEventListener("keydown", (e) => {
-      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
-      if (e.code === "Space") {
-        e.preventDefault();
-        generatePalette();
-      } else if (e.key.toLowerCase() === "z") {
-        undo();
-      }
-    });
-
-    // Init
-    renderAll();
-  </script>
-</body>
-</html>
-
-여기서 랜덤조합 버튼을 따로 빼서 헷갈리지 않게 하면 좋을 것 같고. 색 칸이 가로로 긴 모양에 새로로 층이 쌓인 형태로 하면 좋을 것 같아. 칸 왼쪽에 항목 선택 버튼이랑 해서 화면 왼쪽에 색이 위치해 있고. 오른쪽에 캐릭터가 위치해서 색과 캐릭터가 한 화면에 보이게끔
+      { name: "브릭 레
