@@ -81,12 +81,12 @@
 <body class="min-h-screen antialiased pb-28">
   <!-- Header -->
   <header class="sticky top-0 z-30 border-b backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg) 90%, transparent); border-color: var(--border);">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
         <span class="text-lg font-semibold tracking-tight">OOTD 팔레트</span>
         <span class="hidden sm:inline text-xs px-2 py-0.5 rounded-full border muted" style="border-color: var(--border);">Space: 랜덤 · Z: 되돌리기</span>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 whitespace-nowrap">
         <button id="undoBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border card hover:opacity-80 disabled:opacity-35" title="직전 조합으로 되돌리기 (Z)">되돌리기</button>
         <button id="savePaletteBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border card hover:opacity-80">보관함에 저장</button>
         <button id="exportPngBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg btn-primary hover:opacity-90">PNG 저장</button>
@@ -348,12 +348,21 @@
       return hslToHex(Math.floor(Math.random() * 360), 15 + Math.floor(Math.random() * 70), 18 + Math.floor(Math.random() * 68));
     }
 
-    function generatePalette() {
-      pushHistory();
+    // 이미 쓴 색 이름은 피해서 뽑기
+    function pickDistinct(used, make) {
+      let color = make();
+      for (let i = 0; i < 40 && used.has(getKoreanColorName(color)); i++) color = make();
+      used.add(getKoreanColorName(color));
+      return color;
+    }
+
+    function generatePalette(skipHistory) {
+      if (skipHistory !== true) pushHistory();
       const baseHue = Math.floor(Math.random() * 360);
       const baseSat = 25 + Math.floor(Math.random() * 40);
       const baseLight = 35 + Math.floor(Math.random() * 35);
-      state.mainSlots.forEach(s => { if (!s.locked) s.color = generateColorForMood(baseHue, baseSat, baseLight); });
+      const used = new Set(state.mainSlots.filter(s => s.locked).map(s => getKoreanColorName(s.color)));
+      state.mainSlots.forEach(s => { if (!s.locked) s.color = pickDistinct(used, () => generateColorForMood(baseHue, baseSat, baseLight)); });
       state.pointSlots.forEach(s => {
         if (!s.locked) {
           s.color = state.mood === "neutral"
@@ -375,6 +384,18 @@
       return "자연스럽고 무난하게 소화하기 좋은 조화로운 배색이에요.";
     }
 
+    // 선택창을 유지한 채 화면만 갱신하고, 되돌리기 기록은 한 번만 남김
+    function bindColor(input, slot, paint) {
+      let recorded = false;
+      input.oninput = () => {
+        if (!recorded) { pushHistory(); recorded = true; }
+        slot.color = input.value.toUpperCase();
+        paint();
+        renderHarmony();
+      };
+      input.onchange = () => { recorded = false; };
+    }
+
     function renderMoods() {
       const wrap = document.getElementById("moodButtons");
       wrap.innerHTML = "";
@@ -383,7 +404,7 @@
         const btn = document.createElement("button");
         btn.textContent = m.label;
         btn.className = `px-3 py-1 text-xs font-medium rounded-full border transition ${active ? "btn-primary border-transparent" : "card hover:opacity-80"}`;
-        btn.onclick = () => { state.mood = m.id; renderMoods(); generatePalette(); };
+        btn.onclick = () => { pushHistory(); state.mood = m.id; generatePalette(true); };
         wrap.appendChild(btn);
       });
     }
@@ -424,8 +445,15 @@
         const delBtn = row.querySelector('[data-act="del"]');
         if (delBtn) delBtn.onclick = () => { pushHistory(); state.mainSlots = state.mainSlots.filter(s => s.id !== slot.id); renderAll(); };
         row.querySelector('[data-act="copy"]').onclick = () => { navigator.clipboard?.writeText(slot.color); showToast(`${slot.color} 복사했어요!`); };
-        row.querySelector('[data-act="label"]').onchange = (e) => { slot.label = e.target.value; };
-        row.querySelector('[data-act="color"]').oninput = (e) => { slot.color = e.target.value.toUpperCase(); renderMainSlots(); renderHarmony(); };
+        row.querySelector('[data-act="label"]').onchange = (e) => { pushHistory(); slot.label = e.target.value; };
+        bindColor(row.querySelector('[data-act="color"]'), slot, () => {
+          const panel = row.children[1], fg = getContrastText(slot.color);
+          panel.style.backgroundColor = slot.color;
+          panel.style.color = fg;
+          panel.querySelectorAll('button:not([data-act="copy"])').forEach(b => b.style.color = fg);
+          panel.querySelector(".truncate").textContent = getKoreanColorName(slot.color);
+          panel.querySelector('[data-act="copy"]').textContent = slot.color;
+        });
         wrap.appendChild(row);
       });
     }
@@ -460,9 +488,13 @@
             ${state.pointSlots.length > 1 ? `<button data-act="del" class="text-[10px] px-1.5 py-1 rounded-md border card">✕</button>` : ""}
           </div>
         `;
-        row.querySelector('[data-act="label"]').onchange = (e) => { slot.label = e.target.value; };
+        row.querySelector('[data-act="label"]').onchange = (e) => { pushHistory(); slot.label = e.target.value; };
         row.querySelector('[data-act="copy"]').onclick = () => { navigator.clipboard?.writeText(slot.color); showToast(`${slot.color} 복사했어요!`); };
-        row.querySelector('[data-act="color"]').oninput = (e) => { slot.color = e.target.value.toUpperCase(); renderPointSlots(); renderHarmony(); };
+        bindColor(row.querySelector('[data-act="color"]'), slot, () => {
+          row.firstElementChild.style.backgroundColor = slot.color;
+          row.querySelector(".truncate").textContent = getKoreanColorName(slot.color);
+          row.querySelector('[data-act="copy"]').textContent = slot.color;
+        });
         row.querySelector('[data-act="lock"]').onclick = () => { slot.locked = !slot.locked; renderPointSlots(); };
         const delBtn = row.querySelector('[data-act="del"]');
         if (delBtn) delBtn.onclick = () => { pushHistory(); state.pointSlots = state.pointSlots.filter(s => s.id !== slot.id); renderAll(); };
@@ -521,7 +553,7 @@
             <button data-act="del" class="text-[11px] px-2.5 py-1 rounded-md border card hover:opacity-80">삭제</button>
           </div>
         `;
-        card.querySelector('[data-act="load"]').onclick = () => { pushHistory(); state.mainSlots = JSON.parse(JSON.stringify(entry.mainSlots)); state.pointSlots = JSON.parse(JSON.stringify(entry.pointSlots)); state.mood = entry.mood; renderAll(); toggleDrawer(false); showToast("보관함 코디를 불러왔어요."); };
+        card.querySelector('[data-act="load"]').onclick = () => { pushHistory(); state.mainSlots = JSON.parse(JSON.stringify(entry.mainSlots)); state.pointSlots = JSON.parse(JSON.stringify(entry.pointSlots)); state.mood = entry.mood; [...state.mainSlots, ...state.pointSlots].forEach(s => s.id = nextId++); state.selectedSlot = { type: "main", id: state.mainSlots[0].id }; renderAll(); toggleDrawer(false); showToast("보관함 코디를 불러왔어요."); };
         card.querySelector('[data-act="del"]').onclick = () => { state.saved.splice(idx, 1); localStorage.setItem("ootd_saved", JSON.stringify(state.saved)); renderSaved(); };
         list.appendChild(card);
       });
@@ -620,7 +652,7 @@
     document.getElementById("addMainSlotBtn").onclick = () => {
       if (state.mainSlots.length >= 8) return showToast("메인 슬롯은 최대 8개까지 추가할 수 있어요.");
       pushHistory();
-      state.mainSlots.push({ id: nextId++, label: MAIN_PRESETS[state.mainSlots.length % MAIN_PRESETS.length], color: generateColorForMood(Math.floor(Math.random()*360), 35, 50), locked: false });
+      state.mainSlots.push({ id: nextId++, label: MAIN_PRESETS[state.mainSlots.length % MAIN_PRESETS.length], color: pickDistinct(new Set(state.mainSlots.map(s => getKoreanColorName(s.color))), () => generateColorForMood(Math.floor(Math.random()*360), 35, 50)), locked: false });
       renderAll();
     };
     document.getElementById("addPointSlotBtn").onclick = () => {
